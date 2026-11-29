@@ -25,7 +25,7 @@ Note, the above is tuned for a red box; The first command will need tweaking for
 
 5. Tag, then archive for the Asset Library.
 ```
-git tag -a v1.1.8 -m "Release v1.1.8"
+git tag -a v1.1.9 -m "Release v1.1.9"
 git push origin --tags
 git archive --format=zip --output=release.zip HEAD
 ```
