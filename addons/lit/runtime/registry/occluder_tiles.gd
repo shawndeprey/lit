@@ -38,6 +38,9 @@ var _occ_prev_xform := Transform2D()
 var _occ_prev_grid := Vector2i.ZERO
 var _occ_img: Image
 var _occ_header_img: Image
+# GLES3 receivers read the headers from the front of the index texture, one sampler fewer
+# (see screen_tiles.gd).
+var _merged := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var _occ_index_img: Image
 var _occ_tex: ImageTexture
 var _occ_header_tex: ImageTexture
@@ -377,7 +380,8 @@ func build(ctx: FrameContext, root: Node, lights: Array, gx_masks: Dictionary,
 				if depth < _occ_tile_min[t]:
 					_occ_tile_min[t] = depth
 
-	var idx_rows := int(ceil(float(maxi(total, 1)) / float(INDEX_TEX_WIDTH)))
+	var offset := tile_count if _merged else 0
+	var idx_rows := int(ceil(float(maxi(offset + total, 1)) / float(INDEX_TEX_WIDTH)))
 	var header_floats := tile_count * 4
 	if _occ_header_buf.size() != header_floats:
 		_occ_header_buf.resize(header_floats)
@@ -385,7 +389,6 @@ func build(ctx: FrameContext, root: Node, lights: Array, gx_masks: Dictionary,
 	if _occ_index_buf.size() != index_floats:
 		_occ_index_buf.resize(index_floats)
 
-	var offset := 0
 	for t in tile_count:
 		var cnt := _occ_tile_counts[t]
 		var h := t * 4
@@ -397,6 +400,9 @@ func build(ctx: FrameContext, root: Node, lights: Array, gx_masks: Dictionary,
 		_occ_header_buf[h + 3] = float(_occ_tile_mask[t])
 		_occ_tile_counts[t] = offset
 		offset += cnt
+	if _merged:
+		for i in header_floats:
+			_occ_index_buf[i] = _occ_header_buf[i]
 	for i in count:
 		var s4 := i * 4
 		for ty in range(_occ_spans[s4 + 2], _occ_spans[s4 + 3] + 1):
@@ -418,16 +424,17 @@ func build(ctx: FrameContext, root: Node, lights: Array, gx_masks: Dictionary,
 		if _occ_tex != prev_data:
 			RenderingServer.global_shader_parameter_set("lit_occ_data", _occ_tex)
 
-	var header_bytes := _occ_header_buf.to_byte_array()
-	if _occ_header_img == null or _occ_header_img.get_width() != tiles_x \
-			or _occ_header_img.get_height() != tiles_y:
-		_occ_header_img = Image.create_from_data(tiles_x, tiles_y, false, Image.FORMAT_RGBAF, header_bytes)
-	else:
-		_occ_header_img.set_data(tiles_x, tiles_y, false, Image.FORMAT_RGBAF, header_bytes)
-	var prev_header := _occ_header_tex
-	_occ_header_tex = _make_or_update(_occ_header_tex, _occ_header_img)
-	if _occ_header_tex != prev_header:
-		RenderingServer.global_shader_parameter_set("lit_occ_headers", _occ_header_tex)
+	if not _merged:
+		var header_bytes := _occ_header_buf.to_byte_array()
+		if _occ_header_img == null or _occ_header_img.get_width() != tiles_x \
+				or _occ_header_img.get_height() != tiles_y:
+			_occ_header_img = Image.create_from_data(tiles_x, tiles_y, false, Image.FORMAT_RGBAF, header_bytes)
+		else:
+			_occ_header_img.set_data(tiles_x, tiles_y, false, Image.FORMAT_RGBAF, header_bytes)
+		var prev_header := _occ_header_tex
+		_occ_header_tex = _make_or_update(_occ_header_tex, _occ_header_img)
+		if _occ_header_tex != prev_header:
+			RenderingServer.global_shader_parameter_set("lit_occ_headers", _occ_header_tex)
 
 	var index_bytes := _occ_index_buf.to_byte_array()
 	if _occ_index_img == null or _occ_index_img.get_height() != idx_rows:

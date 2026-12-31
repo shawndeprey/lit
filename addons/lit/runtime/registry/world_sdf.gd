@@ -31,14 +31,17 @@ var _wsdf_layer_changed := false
 # Facade fan-out for tilemap changed signals; every layer in the tree is connected here.
 var _on_changed := Callable()
 var _wsdf_occ_root: Node = null
-var _wsdf_rd_init := 0           # 0 untried, 1 pending, 2 ready, -1 unavailable
+# The R16F pack needs classes Godot 4.8 leaves out of its web builds, where naming one is a
+# parse error, so its script is loaded only when there is a RenderingDevice API to call.
+const WORLD_SDF_PACK_PATH := "res://addons/lit/runtime/registry/world_sdf_pack.gd"
+var _wsdf_pack: RefCounted = null
+var _wsdf_pack_missing := false
 var _wsdf_pack_age := 0
-var _wsdf_pack_tex: Texture2DRD
-var _wsdf_rd_tex := RID()
-var _wsdf_rd_shader := RID()
-var _wsdf_rd_pipe := RID()
-var _wsdf_rd_sampler := RID()
-var _wsdf_rd_set := RID()
+var _wsdf_rd_init: int:          # 0 untried, 1 pending, 2 ready, -1 unavailable
+	get:
+		if _wsdf_pack != null:
+			return _wsdf_pack.state
+		return -1 if _wsdf_pack_missing else 0
 
 
 func set_fan_out(cb: Callable) -> void:
@@ -196,15 +199,11 @@ func update(host: Node, viewport: Viewport, visible: Array, kinds: PackedByteArr
 	# the per-sample bandwidth. Without a RenderingDevice the raw RT stays bound.
 	if _wsdf_rd_init == 0:
 		_wsdf_rd_setup()
-	elif _wsdf_rd_init == 2 and _wsdf_pack_tex == null:
-		_wsdf_pack_tex = Texture2DRD.new()
-		_wsdf_pack_tex.texture_rd_rid = _wsdf_rd_tex
-		if not _wsdf_vp.has_meta("lit_wsdf_pack"):
-			_wsdf_vp.set_meta("lit_wsdf_pack",
-					[_wsdf_rd_tex, _wsdf_rd_shader, _wsdf_rd_pipe, _wsdf_rd_sampler, _wsdf_rd_set])
+	elif _wsdf_rd_init == 2 and _wsdf_pack.texture == null:
+		_wsdf_pack.make_texture(_wsdf_vp)
 		if not _wsdf_vp.tree_exiting.is_connected(_wsdf_rd_free):
 			_wsdf_vp.tree_exiting.connect(_wsdf_rd_free)
-	if _wsdf_warmup > 0 or dirty or _wsdf_rd_init != 2 or _wsdf_pack_tex == null:
+	if _wsdf_warmup > 0 or dirty or _wsdf_rd_init != 2 or _wsdf_pack.texture == null:
 		_wsdf_pack_age = 0
 		if not _wsdf_tex_published:
 			_wsdf_tex_published = true
@@ -212,103 +211,30 @@ func update(host: Node, viewport: Viewport, visible: Array, kinds: PackedByteArr
 	else:
 		_wsdf_pack_age = mini(_wsdf_pack_age + 1, 3)
 		if _wsdf_pack_age == 1:
-			RenderingServer.call_on_render_thread(_wsdf_pack_copy)
+			RenderingServer.call_on_render_thread(_wsdf_pack.copy)
 		elif _wsdf_pack_age == 2 and _wsdf_tex_published:
 			_wsdf_tex_published = false
-			RenderingServer.global_shader_parameter_set("lit_world_sdf", _wsdf_pack_tex)
+			RenderingServer.global_shader_parameter_set("lit_world_sdf", _wsdf_pack.texture)
 
-## Create (or recover from viewport metadata after a script reload) the R16F pack
-## texture and compute pipeline; RD resource creation runs on the render thread.
+## Start (or recover after a script reload) the R16F pack where the renderer supports it.
 func _wsdf_rd_setup() -> void:
-	if RenderingServer.get_rendering_device() == null:
-		_wsdf_rd_init = -1
+	if not RenderingServer.has_method("get_rendering_device") \
+			or RenderingServer.call("get_rendering_device") == null:
+		_wsdf_pack_missing = true
 		return
-	if _wsdf_vp.has_meta("lit_wsdf_pack"):
-		var ids: Array = _wsdf_vp.get_meta("lit_wsdf_pack")
-		_wsdf_rd_tex = ids[0]
-		_wsdf_rd_shader = ids[1]
-		_wsdf_rd_pipe = ids[2]
-		_wsdf_rd_sampler = ids[3]
-		_wsdf_rd_set = ids[4]
-		_wsdf_pack_tex = Texture2DRD.new()
-		_wsdf_pack_tex.texture_rd_rid = _wsdf_rd_tex
-		if not _wsdf_vp.tree_exiting.is_connected(_wsdf_rd_free):
-			_wsdf_vp.tree_exiting.connect(_wsdf_rd_free)
-		_wsdf_rd_init = 2
-		return
-	var sf: RDShaderFile = load("res://addons/lit/shaders/sdf/lit_world_sdf_pack.glsl")
-	var spirv: RDShaderSPIRV = sf.get_spirv() if sf != null else null
-	if spirv == null or spirv.compile_error_compute != "":
-		_wsdf_rd_init = -1
-		return
-	_wsdf_rd_init = 1
-	RenderingServer.call_on_render_thread(_wsdf_rd_create.bind(spirv,
-			_wsdf_vp.get_texture().get_rid()))
+	if _wsdf_pack == null:
+		_wsdf_pack = load(WORLD_SDF_PACK_PATH).new()
+	_wsdf_pack.setup(_wsdf_vp, WORLD_SDF_SIZE)
+	if _wsdf_pack.texture != null and not _wsdf_vp.tree_exiting.is_connected(_wsdf_rd_free):
+		_wsdf_vp.tree_exiting.connect(_wsdf_rd_free)
 
-func _wsdf_rd_create(spirv: RDShaderSPIRV, vp_tex: RID) -> void:
-	var rd := RenderingServer.get_rendering_device()
-	_wsdf_rd_shader = rd.shader_create_from_spirv(spirv)
-	if not _wsdf_rd_shader.is_valid():
-		_wsdf_rd_init = -1
-		return
-	_wsdf_rd_pipe = rd.compute_pipeline_create(_wsdf_rd_shader)
-	var tf := RDTextureFormat.new()
-	tf.format = RenderingDevice.DATA_FORMAT_R16_SFLOAT
-	tf.width = WORLD_SDF_SIZE
-	tf.height = WORLD_SDF_SIZE
-	tf.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT \
-			| RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
-	_wsdf_rd_tex = rd.texture_create(tf, RDTextureView.new())
-	_wsdf_rd_sampler = rd.sampler_create(RDSamplerState.new())
-	var u0 := RDUniform.new()
-	u0.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE
-	u0.binding = 0
-	u0.add_id(_wsdf_rd_sampler)
-	u0.add_id(RenderingServer.texture_get_rd_texture(vp_tex))
-	var u1 := RDUniform.new()
-	u1.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE
-	u1.binding = 1
-	u1.add_id(_wsdf_rd_tex)
-	_wsdf_rd_set = rd.uniform_set_create([u0, u1], _wsdf_rd_shader, 0)
-	_wsdf_rd_init = 2
-
-## Free the pack pipeline's RD resources when their SubViewport leaves the tree (game
-## quit, plugin disable) - the moment they can no longer be recovered from its metadata.
+## Free the pack's RD resources when their SubViewport leaves the tree (game quit, plugin
+## disable) - the moment they can no longer be recovered from its metadata.
 func _wsdf_rd_free() -> void:
 	if _wsdf_rd_init != 2:
 		return
-	_wsdf_rd_init = 0
-	if _wsdf_pack_tex != null:
-		_wsdf_pack_tex.texture_rd_rid = RID()
-	_wsdf_pack_tex = null
+	_wsdf_pack.release(_wsdf_vp)
 	_wsdf_tex_published = false
-	if is_instance_valid(_wsdf_vp) and _wsdf_vp.has_meta("lit_wsdf_pack"):
-		_wsdf_vp.remove_meta("lit_wsdf_pack")
-	RenderingServer.call_on_render_thread(_wsdf_rd_do_free.bind(
-			[_wsdf_rd_set, _wsdf_rd_pipe, _wsdf_rd_shader, _wsdf_rd_sampler, _wsdf_rd_tex]))
-	_wsdf_rd_set = RID()
-	_wsdf_rd_pipe = RID()
-	_wsdf_rd_shader = RID()
-	_wsdf_rd_sampler = RID()
-	_wsdf_rd_tex = RID()
-
-func _wsdf_rd_do_free(rids: Array) -> void:
-	var rd := RenderingServer.get_rendering_device()
-	if rd == null:
-		return
-	for rid in rids:
-		if rid.is_valid():
-			rd.free_rid(rid)
-
-func _wsdf_pack_copy() -> void:
-	var rd := RenderingServer.get_rendering_device()
-	if rd == null or not _wsdf_rd_pipe.is_valid() or not _wsdf_rd_set.is_valid():
-		return
-	var cl := rd.compute_list_begin()
-	rd.compute_list_bind_compute_pipeline(cl, _wsdf_rd_pipe)
-	rd.compute_list_bind_uniform_set(cl, _wsdf_rd_set, 0)
-	rd.compute_list_dispatch(cl, WORLD_SDF_SIZE >> 3, WORLD_SDF_SIZE >> 3, 1)
-	rd.compute_list_end()
 
 ## True when SDF content changed: an occluder or tilemap moved, toggled visibility or
 ## SDF flags, swapped its polygon resource, a tilemap's TileSet changed, or the cached

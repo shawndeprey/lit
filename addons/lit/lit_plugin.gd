@@ -819,6 +819,10 @@ func _ps_global_defs() -> Array:
 			"def": {"type": "sampler2D", "value": "", "filter": "nearest", "repeat": "disable"},
 		},
 		{
+			"name": "lit_gl_unit_8",
+			"def": {"type": "sampler3D", "value": ""},
+		},
+		{
 			"name": "lit_gl_unit_9",
 			"def": {"type": "sampler3D", "value": ""},
 		},
