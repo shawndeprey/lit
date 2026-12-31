@@ -259,8 +259,6 @@ global uniform sampler2D lit_cookie_atlas;
 // and uploads a per-tile header (offset + count into the index list) plus a flat index
 // list of light rows. A fragment then shades only the lights in its own tile instead of
 // looping every light. texelFetch with nearest filtering, same as the data texture.
-// Compatibility never reads the headers (they lead the index texture); without a path
-// texture they still hold a sampler slot, keeping the unit pads below on their units.
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY || !defined(LIT_LINE)
 global uniform sampler2D lit_tile_headers;
 #endif
@@ -277,17 +275,15 @@ global uniform float     lit_ysort_band;                // fade half-width, worl
 // per-occluder canvas rect, light mask and ramp, binned into the light tile grid.
 global uniform sampler2D lit_occ_data;                  // t0 rect min.xy|max.xy (max.y depth line); t1.x mask, t1.y ramp
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-// The occluder tile headers lead the index texture (see occluder_tiles.gd).
 global uniform sampler2D lit_occ_indices;
 #define LIT_OCC_HEADER(tile) texelFetch(lit_occ_indices, ivec2(((tile).y * LIT_TILE_GRID.x + (tile).x) % LIT_INDEX_TEX_WIDTH, ((tile).y * LIT_TILE_GRID.x + (tile).x) / LIT_INDEX_TEX_WIDTH), 0)
-// On a 16 unit device Godot keeps its global uniforms (4.8 on), specular map and normal map
-// on units 8, 9 and 10. These fill the eighth to tenth sampler slots, so exactly seven must
-// come first; a 3D sampler binds its own target and leaves the 2D textures alone.
 global uniform sampler3D lit_gl_unit_8;
+// On a 16 unit device Godot keeps its specular and normal maps on units 9 and 10. These
+// fill both sampler slots; a 3D sampler binds its own target and leaves the 2D maps alone.
 global uniform sampler3D lit_gl_unit_9;
 global uniform sampler3D lit_gl_unit_10;
 #else
-global uniform sampler2D lit_occ_headers;               // per tile: offset | count | min depth | mask union
+global uniform sampler2D lit_occ_headers;               // per tile: offset | count | min depth
 global uniform sampler2D lit_occ_indices;
 #define LIT_OCC_HEADER(tile) texelFetch(lit_occ_headers, tile, 0)
 #endif

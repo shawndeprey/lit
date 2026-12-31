@@ -31,8 +31,6 @@ var _wsdf_layer_changed := false
 # Facade fan-out for tilemap changed signals; every layer in the tree is connected here.
 var _on_changed := Callable()
 var _wsdf_occ_root: Node = null
-# The R16F pack needs classes Godot 4.8 leaves out of its web builds, where naming one is a
-# parse error, so its script is loaded only when there is a RenderingDevice API to call.
 const WORLD_SDF_PACK_PATH := "res://addons/lit/runtime/registry/world_sdf_pack.gd"
 var _wsdf_pack: RefCounted = null
 var _wsdf_pack_missing := false
@@ -216,7 +214,6 @@ func update(host: Node, viewport: Viewport, visible: Array, kinds: PackedByteArr
 			_wsdf_tex_published = false
 			RenderingServer.global_shader_parameter_set("lit_world_sdf", _wsdf_pack.texture)
 
-## Start (or recover after a script reload) the R16F pack where the renderer supports it.
 func _wsdf_rd_setup() -> void:
 	if not RenderingServer.has_method("get_rendering_device") \
 			or RenderingServer.call("get_rendering_device") == null:
@@ -228,8 +225,8 @@ func _wsdf_rd_setup() -> void:
 	if _wsdf_pack.texture != null and not _wsdf_vp.tree_exiting.is_connected(_wsdf_rd_free):
 		_wsdf_vp.tree_exiting.connect(_wsdf_rd_free)
 
-## Free the pack's RD resources when their SubViewport leaves the tree (game quit, plugin
-## disable) - the moment they can no longer be recovered from its metadata.
+## Free the pack pipeline's RD resources when their SubViewport leaves the tree (game
+## quit, plugin disable) - the moment they can no longer be recovered from its metadata.
 func _wsdf_rd_free() -> void:
 	if _wsdf_rd_init != 2:
 		return

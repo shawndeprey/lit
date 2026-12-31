@@ -38,8 +38,6 @@ var _occ_prev_xform := Transform2D()
 var _occ_prev_grid := Vector2i.ZERO
 var _occ_img: Image
 var _occ_header_img: Image
-# GLES3 receivers read the headers from the front of the index texture, one sampler fewer
-# (see screen_tiles.gd).
 var _merged := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var _occ_index_img: Image
 var _occ_tex: ImageTexture

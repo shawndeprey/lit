@@ -1,10 +1,6 @@
 extends RefCounted
 
-## The world SDF's packed R16F copy, made by a compute pass (see world_sdf.gd). Everything
-## that names a RenderingDevice class lives here: Godot 4.8's web builds have none of them,
-## so world_sdf.gd loads this script only where they exist. Never preload it.
-
-var state := 0                   # 0 untried, 1 pending, 2 ready, -1 unavailable
+var state := 0
 var texture: Texture2DRD
 var _size := 0
 var _tex := RID()
@@ -44,7 +40,6 @@ func make_texture(vp: SubViewport) -> void:
 		vp.set_meta("lit_wsdf_pack", [_tex, _shader, _pipe, _sampler, _set])
 
 
-## Render thread: copy the viewport's SDF into the pack texture.
 func copy() -> void:
 	var rd := RenderingServer.get_rendering_device()
 	if rd == null or not _pipe.is_valid() or not _set.is_valid():
@@ -56,7 +51,6 @@ func copy() -> void:
 	rd.compute_list_end()
 
 
-## Drop the texture and free the RD resources; setup() may run again afterwards.
 func release(vp: SubViewport) -> void:
 	state = 0
 	if texture != null:
