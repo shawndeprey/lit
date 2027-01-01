@@ -172,6 +172,23 @@ var _pack_seen := -1
 var _pack_row := PackedFloat32Array()
 # What the cached row's cookie texels were packed against (LightPacker._cookie_sig); empty without a cookie.
 var _pack_cookie_sig: Array = []
+var _mask_node: Node2D = self
+var _csharp_host: Node2D:
+	set(value):
+		_csharp_host = value
+		_mask_node = value
+		_bind_csharp_host()
+
+func _bind_csharp_host() -> void:
+	_csharp_host.script_changed.connect(_on_csharp_host_script_changed, CONNECT_DEFERRED)
+
+func _on_csharp_host_script_changed() -> void:
+	if _csharp_host.get("LitNode") != self:
+		queue_free()
+
+func _scope_root() -> Node:
+	var node: Node = self if _csharp_host == null else _csharp_host
+	return node.owner if node.owner != null else node.get_parent()
 
 func _update_ranged() -> void:
 	range_pack = LitLightRegistry.LightPackerScript.range_pack(range_z_min, range_z_max,
@@ -244,10 +261,10 @@ func get_shadow_color() -> Color:
 	return shadow_color
 
 func set_item_cull_mask(value: int) -> void:
-	light_mask = value
+	_mask_node.light_mask = value
 
 func get_item_cull_mask() -> int:
-	return light_mask
+	return _mask_node.light_mask
 
 func set_item_shadow_cull_mask(value: int) -> void:
 	shadow_mask = value

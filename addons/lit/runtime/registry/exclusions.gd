@@ -69,7 +69,7 @@ func classify(lights: Array, smask_union: int, occ_mask_set: Dictionary,
 			continue
 		var owner_id := 0
 		if node.exclude_scene_occluders:
-			var scope: Node = node.owner if node.owner != null else node.get_parent()
+			var scope: Node = node._scope_root()
 			owner_id = scope_ids.get(scope, 0)
 			if owner_id != 0 and not _scope_has_caster(owner_id, scope_occ_masks):
 				owner_id = 0

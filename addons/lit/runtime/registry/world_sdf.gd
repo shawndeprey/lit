@@ -82,6 +82,7 @@ func _ensure_world_sdf(host: Node, viewport: Viewport) -> bool:
 	rect.visibility_layer = 1 << 19
 	var mat := ShaderMaterial.new()
 	mat.shader = load(ENCODE_SHADER_PATH)
+	mat.set_shader_parameter("unorm_target", LitShaderLibrary.unorm_sdf())
 	rect.material = mat
 	layer.add_child(rect)
 	vp.add_child(layer)

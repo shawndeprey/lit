@@ -16,6 +16,7 @@ extends RefCounted
 
 const LitShaderPrecompilerScript := preload("res://addons/lit/runtime/lit_shader_precompiler.gd")
 const Migrations := preload("res://addons/lit/editor/lit_update_tool/migrations/migration_registry.gd")
+const LitPrecompileConfigScript := preload("res://addons/lit/editor/lit_precompile_config.gd")
 
 const REPORT_PATH := "res://lit_update_report.txt"
 const PORT_CANDIDATES := ["PointLight2D", "DirectionalLight2D", "CanvasModulate",
@@ -45,12 +46,20 @@ static func scan_begin(roots: Array[String] = ["res://"], migs: Variant = null) 
 	for klass in Migrations.BASELINE_SCHEMA:
 		if Migrations.BASELINE_SCHEMA[klass]["props"].has(&"lit_version"):
 			by_script[String(Migrations.BASELINE_SCHEMA[klass]["script"])] = klass
+	var csharp: Dictionary = LitPrecompileConfigScript.CSHARP_LIGHT_SCRIPTS
+	for path in csharp:
+		by_script[path] = by_script[csharp[path]]
+	var retired := Migrations.retired_names(migs)
+	for klass in retired:
+		for name in retired[klass].keys():
+			retired[klass][String(name).to_pascal_case()] = true
 	return {
 		"scene_paths": scene_paths,
 		"lit_by_script": by_script,
 		"current": Migrations.current_version(),
-		"retired": Migrations.retired_names(migs),
+		"retired": retired,
 		"class_cache": {},
+		"csharp_scripts": {},
 		"model": {},
 		"counts": {"scenes": scene_paths.size(), "lit_nodes": 0, "lit_current": 0, "newer": 0,
 			"override_rows": 0, "track_rows": 0, "core_nodes": 0,
@@ -92,6 +101,7 @@ static func scan_scene(acc: Dictionary, scene_path: String) -> void:
 			"props": props,
 			"klass": lit_class_of(acc, script_path),
 		}
+		row["csharp"] = acc["csharp_scripts"].has(script_path)
 		rows.append(row)
 		if not instance_path.is_empty():
 			deps[instance_path] = true
@@ -139,7 +149,8 @@ static func scan_finish(acc: Dictionary) -> Dictionary:
 			counts["lit_nodes"] += m["older"]
 	return {"order": _topo_order(acc["scene_paths"], model), "model": model,
 		"counts": counts, "current": acc["current"], "retired": retired,
-		"lit_by_script": acc["lit_by_script"], "class_cache": acc["class_cache"]}
+		"lit_by_script": acc["lit_by_script"], "class_cache": acc["class_cache"],
+		"csharp_scripts": acc["csharp_scripts"]}
 
 
 ## The versioned Lit class a script gives its node, through user subclasses; &"" when none.
@@ -155,6 +166,8 @@ static func lit_class_of(acc: Dictionary, script_path: String) -> StringName:
 	while script != null:
 		if lit_by_script.has(script.resource_path):
 			klass = lit_by_script[script.resource_path]
+			if script.resource_path.get_extension() == "cs":
+				acc["csharp_scripts"][script_path] = true
 			break
 		script = script.get_base_script()
 	cache[script_path] = klass
@@ -182,9 +195,12 @@ static func _retired_on(props: Dictionary, klass: Variant, retired: Dictionary) 
 
 static func _tracks_retired(rows: Array, model: Dictionary, player: Dictionary,
 		retired: Dictionary) -> bool:
-	var libraries: Variant = player["props"].get("libraries")
-	if not (libraries is Dictionary):
-		return false
+	var libraries := {}
+	for prop: String in player["props"]:
+		if prop == "libraries" and player["props"][prop] is Dictionary:
+			libraries.merge(player["props"][prop])
+		elif prop.begins_with("libraries/"):
+			libraries[prop] = player["props"][prop]
 	var base: Variant = _walk(_rel(player["path"]), player["props"].get("root_node", NodePath("..")))
 	for lib_name in libraries:
 		var lib := libraries[lib_name] as AnimationLibrary
@@ -338,9 +354,21 @@ static func _process_scene(scene_path: String, m: Dictionary, scan: Dictionary, 
 		_materialize_placeholder(ph as InstancePlaceholder)
 	for row in m["rows"]:
 		var node := root.get_node_or_null(row["path"])
+		var src: Dictionary = row if not String(row["type"]).is_empty() \
+				else _source_row(m["rows"], scan["model"], _rel(row["path"]))
+		if node != null and src.get("csharp", false) and _csharp_light(node) == null:
+			report.append("SKIPPED %s: this C# light is not running; build the C# solution, then run again"
+					% row["path"])
+			root.free()
+			return out
+	for row in m["rows"]:
+		var node := root.get_node_or_null(row["path"])
 		if node == null or row["klass"] == &"":
 			continue
-		if Migrations.apply_chain(node, row["klass"], row["props"], report, migs):
+		if row["csharp"]:
+			if _migrate_csharp(node, row, report, migs):
+				changed = true
+		elif Migrations.apply_chain(node, row["klass"], row["props"], report, migs):
 			changed = true
 		if str(node.get(&"lit_version")) != current:
 			node.set(&"lit_version", current)
@@ -373,6 +401,30 @@ static func _process_scene(scene_path: String, m: Dictionary, scan: Dictionary, 
 			report.append("SKIPPED scene left untouched: saving would drop the stored values above; "
 					+ "re-save the scene in the editor once they are accounted for, then run again")
 	root.free()
+	return out
+
+
+static func _csharp_light(node: Node) -> LitLight2D:
+	var light: Variant = node.get("LitNode")
+	return light if light is LitLight2D else null
+
+
+static func _migrate_csharp(node: Node, row: Dictionary, report: Array, migs: Variant) -> bool:
+	var light := _csharp_light(node)
+	var stored := {}
+	for name in row["props"]:
+		stored[String(name).to_snake_case()] = row["props"][name]
+	var lines := []
+	var changed := Migrations.apply_chain(light, row["klass"], stored, lines, migs)
+	for line in lines:
+		report.append(String(line).replace(light.name, node.name))
+	return changed
+
+
+static func _renames(klass: StringName, migs: Variant) -> Dictionary:
+	var out := Migrations.rename_chain(klass, Migrations.BASELINE_VERSION, migs)
+	for name in out.keys():
+		out[String(name).to_pascal_case()] = StringName(String(out[name]).to_pascal_case())
 	return out
 
 
@@ -418,7 +470,7 @@ static func _remap_override(node: Node, row: Dictionary, rows: Array, scan: Dict
 				% [row["path"], "`, `".join(PackedStringArray(any))] + "resolved; re-author it by hand")
 		return false
 	var klass: StringName = src["klass"]
-	var renames := Migrations.rename_chain(klass, Migrations.BASELINE_VERSION, migs)
+	var renames := _renames(klass, migs)
 	var changed := false
 	for old_name in _retired_on(stored, klass, scan["retired"]):
 		if not renames.has(old_name):
@@ -481,7 +533,7 @@ static func _remap_tracks(root: Node, scene_path: String, scan: Dictionary, migs
 					var klass := lit_class_of(scan, (target.get_script() as Script).resource_path)
 					if klass == &"":
 						continue
-					var renames := Migrations.rename_chain(klass, Migrations.BASELINE_VERSION, migs)
+					var renames := _renames(klass, migs)
 					var first := String(tp.get_subname(0))
 					if not renames.has(first):
 						continue
@@ -537,11 +589,12 @@ static func _explained(klass: StringName, migs: Variant) -> Dictionary:
 	var out := {}
 	if klass == &"":
 		return out
-	for name in Migrations.rename_chain(klass, Migrations.BASELINE_VERSION, migs):
+	for name in _renames(klass, migs):
 		out[name] = true
 	for mig in Migrations.chain_for(klass, Migrations.BASELINE_VERSION, migs):
 		for gone in mig.removes:
 			out[String(gone)] = true
+			out[String(gone).to_pascal_case()] = true
 	return out
 
 

@@ -1,0 +1,6 @@
+addons/
+bin/
+obj/
+*.sln
+render_*.png
+!lit_precompile.cfg

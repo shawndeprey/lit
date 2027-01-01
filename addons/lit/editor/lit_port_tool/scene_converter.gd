@@ -18,7 +18,7 @@ const CORE_SHADOW_DEFAULT := Color(0, 0, 0, 0)
 const CORE_RANGE_DEFAULTS := {"range_z_min": -1024, "range_z_max": 1024,
 	"range_layer_min": 0, "range_layer_max": 0}
 # Property hint_string prefix of a node-typed element (Array / Dictionary sides).
-const NODE_HINT_PREFIX := "%d/%d:" % [TYPE_OBJECT, PROPERTY_HINT_NODE_TYPE]
+static var NODE_HINT_PREFIX := "%d/%d:" % [TYPE_OBJECT, PROPERTY_HINT_NODE_TYPE]
 
 # class_name -> script path, rebuilt per scene so an editor session never goes stale.
 static var _global_class_paths := {}

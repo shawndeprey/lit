@@ -463,7 +463,7 @@ func _rebuild_occ_cache(root: Node, lights: Array) -> void:
 		var light = entry[0]
 		if not is_instance_valid(light) or not light.is_inside_tree():
 			continue
-		var scope: Node = light.owner if light.owner != null else light.get_parent()
+		var scope: Node = light._scope_root()
 		if scope != null and not _scope_ids.has(scope):
 			_scope_ids[scope] = _scope_ids.size() + 1
 	for occ in root.find_children("*", "LightOccluder2D", true, false):

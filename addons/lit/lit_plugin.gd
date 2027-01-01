@@ -27,10 +27,13 @@ const LitLightRegistryScript := preload("res://addons/lit/runtime/lit_light_regi
 const LitShaderGlobalsScript := preload("res://addons/lit/runtime/lit_shader_globals.gd")
 const LitPostInspectorScript := preload("res://addons/lit/editor/lit_post_inspector.gd")
 const LitLineInspectorScript := preload("res://addons/lit/editor/lit_line_inspector.gd")
+const LitCSharpInspectorScript := preload("res://addons/lit/editor/lit_csharp_inspector.gd")
 const LitReceiverInspectorScript :=preload("res://addons/lit/editor/lit_receiver_inspector.gd")
 const LitPrecompileConfigScript := preload("res://addons/lit/editor/lit_precompile_config.gd")
 const LitShaderPrecompilerScript := preload("res://addons/lit/runtime/lit_shader_precompiler.gd")
 const LitExportPluginScript := preload("res://addons/lit/editor/lit_export_plugin.gd")
+const LitCSharpExportPluginScript := preload("res://addons/lit/editor/lit_csharp_export_plugin.gd")
+const LitSelectedExportPluginScript := preload("res://addons/lit/editor/lit_selected_export_plugin.gd")
 const LitPortToolScript := preload("res://addons/lit/editor/lit_port_tool.gd")
 const LitUpdateToolScript := preload("res://addons/lit/editor/lit_update_tool.gd")
 const LitMigrationsScript := preload("res://addons/lit/editor/lit_update_tool/migrations/migration_registry.gd")
@@ -50,10 +53,13 @@ var _refresh_accum := 0.0
 var _warm_pending: Array[int] = []
 var _post_inspector: EditorInspectorPlugin
 var _line_inspector: EditorInspectorPlugin
+var _csharp_inspector: EditorInspectorPlugin
 var _receiver_inspector: EditorInspectorPlugin
 # Last-seen values of the project settings that gate receiver exports; see _process.
 var _gating_key := ""
 var _export_plugin: EditorExportPlugin
+var _csharp_export_plugin: EditorExportPlugin
+var _selected_export_plugin: EditorExportPlugin
 # Carries the version, so registration and removal must use the same stored string.
 var _update_menu_label := ""
 var _generate_after_port := false
@@ -90,12 +96,18 @@ func _enter_tree() -> void:
 	_line_inspector = LitLineInspectorScript.new()
 	_line_inspector.undo_redo = get_undo_redo()
 	add_inspector_plugin(_line_inspector)
+	_csharp_inspector = LitCSharpInspectorScript.new()
+	add_inspector_plugin(_csharp_inspector)
 	# Notes on receiver inspectors for exports the project settings make inert.
 	_receiver_inspector = LitReceiverInspectorScript.new()
 	add_inspector_plugin(_receiver_inspector)
 	# Packs lit_precompile.cfg into exports (see editor/lit_export_plugin.gd).
 	_export_plugin = LitExportPluginScript.new()
 	add_export_plugin(_export_plugin)
+	_csharp_export_plugin = LitCSharpExportPluginScript.new()
+	add_export_plugin(_csharp_export_plugin)
+	_selected_export_plugin = LitSelectedExportPluginScript.new()
+	add_export_plugin(_selected_export_plugin)
 	# Opening the export dialog offers to generate a missing precompile config.
 	_watch_export_dialog(_find_export_dialog())
 	# Editor-side gather driver; the autoload covers runtime but doesn't run here.
@@ -119,10 +131,16 @@ func _exit_tree() -> void:
 	_post_inspector = null
 	remove_inspector_plugin(_line_inspector)
 	_line_inspector = null
+	remove_inspector_plugin(_csharp_inspector)
+	_csharp_inspector = null
 	remove_inspector_plugin(_receiver_inspector)
 	_receiver_inspector = null
 	remove_export_plugin(_export_plugin)
 	_export_plugin = null
+	remove_export_plugin(_csharp_export_plugin)
+	_csharp_export_plugin = null
+	remove_export_plugin(_selected_export_plugin)
+	_selected_export_plugin = null
 	var export_dialog := _find_export_dialog()
 	if export_dialog != null:
 		for c in export_dialog.visibility_changed.get_connections():

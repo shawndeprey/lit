@@ -90,6 +90,17 @@ static var _version := ""
 static var _warmed := {}  # precompiled work list; dev builds log builds outside it
 
 
+static func _static_init() -> void:
+	var wsdf: ShaderInclude = INCLUDE_UNITS[3]
+	if unorm_sdf() and not wsdf.code.begins_with("#define LIT_UNORM_SDF"):
+		wsdf.code = "#define LIT_UNORM_SDF\n" + wsdf.code
+
+
+static func unorm_sdf() -> bool:
+	return Engine.get_version_info().hex < 0x040600 \
+			and RenderingServer.get_current_rendering_method() == "mobile"
+
+
 static func _log_miss(flags: int) -> void:
 	if OS.is_debug_build() and not _warmed.is_empty() and not _warmed.has(flags):
 		push_warning("Lit: shader variant '%s' compiled mid-game, outside the precompile list; regenerate res://lit_precompile.cfg with Project > Tools > Generate Lit Precompile Config" % variant_name(flags))

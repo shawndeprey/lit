@@ -302,8 +302,8 @@ func _idempotency(migs: Array) -> void:
 		hashes[f] = FileAccess.get_md5(OUT + "/" + f)
 	var scan2: Dictionary = Tool.scan([OUT], migs)
 	var cnt: Dictionary = scan2["counts"]
-	check_true(c, "second scan finds no older nodes or tracks, only the refused scene's override",
-			cnt["lit_nodes"] == 0 and cnt["track_rows"] == 0 and cnt["override_rows"] == 1)
+	check_true(c, "second scan finds no older nodes, only the refused scene's override and the external animation's track",
+			cnt["lit_nodes"] == 0 and cnt["track_rows"] == 1 and cnt["override_rows"] == 1)
 	var run2: Dictionary = Tool.run(scan2, OUT + "/report2.txt", migs)
 	check_true(c, "second run rewrites and stamps nothing", run2["changed_scenes"].is_empty() and run2["updated"] == 0)
 	var same := true

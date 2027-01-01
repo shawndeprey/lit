@@ -76,7 +76,7 @@ func sample(tree: SceneTree, lights: Array, occ_nodes: Array, occ_layers: Array,
 
 	var lum := _ambient(tree)
 	for light in lights:
-		if (int(light.light_mask) & receiver_mask & 1048575) == 0:
+		if (int(light._mask_node.light_mask) & receiver_mask & 1048575) == 0:
 			continue
 		if light.ranged and not _in_ranges(light, receiver_z, receiver_layer):
 			continue
@@ -638,7 +638,7 @@ func _casters(light, from: Vector2, to: Vector2, reach: float,
 		return casters
 	var scope: Node = null
 	if light.exclude_scene_occluders:
-		scope = light.owner if light.owner != null else light.get_parent()
+		scope = light._scope_root()
 
 	for entry in occ_nodes:
 		var occ = entry[0]

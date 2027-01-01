@@ -19,6 +19,17 @@ const LIGHT_SCRIPTS := {
 	"res://addons/lit/nodes/lit_line_light_2d.gd": true,
 	"res://addons/lit/nodes/lit_directional_light_2d.gd": true,
 }
+const CSHARP_LIGHT_SCRIPTS := {
+	"res://addons/lit/csharp/LitPointLightNode2D.cs": "res://addons/lit/nodes/lit_point_light_2d.gd",
+	"res://addons/lit/csharp/LitSpotLightNode2D.cs": "res://addons/lit/nodes/lit_spot_light_2d.gd",
+	"res://addons/lit/csharp/LitLineLightNode2D.cs": "res://addons/lit/nodes/lit_line_light_2d.gd",
+	"res://addons/lit/csharp/LitDirectionalLightNode2D.cs": "res://addons/lit/nodes/lit_directional_light_2d.gd",
+}
+const CSHARP_LIGHT_PROPERTIES := {
+	"ShadowAlgorithm": "shadow_algorithm",
+	"ShadowMask": "shadow_mask",
+	"ExcludeSceneOccluders": "exclude_scene_occluders",
+}
 const RECEIVER_SCRIPTS := {
 	"res://addons/lit/nodes/lit_sprite_2d.gd": true,
 	"res://addons/lit/nodes/lit_animated_sprite_2d.gd": true,
@@ -103,6 +114,10 @@ static func scan_scene(acc: Dictionary, scene_path: String) -> void:
 		var script = props.get("script")
 		if script is Script:
 			script_path = lit_base_path(script as Script)
+		if script == null or LIGHT_SCRIPTS.has(script_path):
+			for key in CSHARP_LIGHT_PROPERTIES:
+				if typeof(props.get(key)) in [TYPE_BOOL, TYPE_INT]:
+					props[CSHARP_LIGHT_PROPERTIES[key]] = props[key]
 		if RECEIVER_SCRIPTS.has(script_path):
 			acc.receivers = true
 		# Properties are checked by name, not just by script: overrides on instanced
@@ -197,5 +212,7 @@ static func lit_base_path(script: Script) -> String:
 	while s != null:
 		if LIGHT_SCRIPTS.has(s.resource_path) or RECEIVER_SCRIPTS.has(s.resource_path):
 			return s.resource_path
+		if CSHARP_LIGHT_SCRIPTS.has(s.resource_path):
+			return CSHARP_LIGHT_SCRIPTS[s.resource_path]
 		s = s.get_base_script()
 	return ""

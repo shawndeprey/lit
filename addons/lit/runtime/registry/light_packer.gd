@@ -294,7 +294,7 @@ func _pack_point(row: int, light: LitPointLight2D, canvas_xform: Transform2D, vp
 	var cookie_sig: Array = _cookie_sig(light, canvas_xform, xf) if _cookies_active and light.texture != null else []
 	if light._pack_seen == key and not excl and light._pack_cookie_sig == cookie_sig:
 		_pack_buf.append_array(light._pack_row)
-		_pack_buf[o + 2] += float(light.light_mask & 1048575)
+		_pack_buf[o + 2] += float(light._mask_node.light_mask & 1048575)
 		_pack_buf[o + 7] = light.energy
 		var c := light.color
 		_pack_buf[o + 8] = c.r
@@ -313,7 +313,7 @@ func _pack_point(row: int, light: LitPointLight2D, canvas_xform: Transform2D, vp
 	# Texel 0: z code | flags + type | light_mask + z code high bits | falloff
 	var rp: Vector3 = light.range_pack
 	_pack_buf[o + 0] = rp.x
-	_pack_buf[o + 2] = float(light.light_mask & 1048575) + rp.y
+	_pack_buf[o + 2] = float(light._mask_node.light_mask & 1048575) + rp.y
 	if rp.z >= 4194304.0 and _read_ranges:
 		_pack_layer_range(o, light)
 	var flags := float(light.shadow_enabled) + 2.0 * subtractive + rp.z \
@@ -368,7 +368,7 @@ func _pack_directional(row: int, light: LitDirectionalLight2D, canvas_xform: Tra
 	var excl := _excl_active and _excl_info.has(light)
 	if light._pack_seen == key and not excl:
 		_pack_buf.append_array(light._pack_row)
-		_pack_buf[o + 2] += float(light.light_mask & 1048575)
+		_pack_buf[o + 2] += float(light._mask_node.light_mask & 1048575)
 		_pack_buf[o + 7] = light.energy
 		var c := light.color
 		_pack_buf[o + 8] = c.r
@@ -383,7 +383,7 @@ func _pack_directional(row: int, light: LitDirectionalLight2D, canvas_xform: Tra
 	# Texel 0: z code | flags + type | light_mask + z code high bits | (falloff unused)
 	var rp: Vector3 = light.range_pack
 	_pack_buf[o + 0] = rp.x
-	_pack_buf[o + 2] = float(light.light_mask & 1048575) + rp.y
+	_pack_buf[o + 2] = float(light._mask_node.light_mask & 1048575) + rp.y
 	if rp.z >= 4194304.0 and _read_ranges:
 		_pack_layer_range(o, light)
 	var flags := float(light.shadow_enabled) + 2.0 * subtractive + rp.z \
@@ -444,7 +444,7 @@ func _pack_spot(row: int, light: LitSpotLight2D, canvas_xform: Transform2D, vp_s
 	var cookie_sig: Array = _cookie_sig(light, canvas_xform, xf) if _cookies_active and light.texture != null else []
 	if light._pack_seen == key and not excl and light._pack_cookie_sig == cookie_sig:
 		_pack_buf.append_array(light._pack_row)
-		_pack_buf[o + 2] += float(light.light_mask & 1048575)
+		_pack_buf[o + 2] += float(light._mask_node.light_mask & 1048575)
 		_pack_buf[o + 7] = light.energy
 		var c := light.color
 		_pack_buf[o + 8] = c.r
@@ -472,7 +472,7 @@ func _pack_spot(row: int, light: LitSpotLight2D, canvas_xform: Transform2D, vp_s
 	# Texel 0: z code | flags + type | light_mask + z code high bits | falloff
 	var rp: Vector3 = light.range_pack
 	_pack_buf[o + 0] = rp.x
-	_pack_buf[o + 2] = float(light.light_mask & 1048575) + rp.y
+	_pack_buf[o + 2] = float(light._mask_node.light_mask & 1048575) + rp.y
 	if rp.z >= 4194304.0 and _read_ranges:
 		_pack_layer_range(o, light)
 	var flags := float(light.shadow_enabled) + 2.0 * subtractive + rp.z \
@@ -550,7 +550,7 @@ func _pack_line(row: int, light: LitLineLight2D, canvas_xform: Transform2D, vp_s
 	# Texel 0: z code | flags + type | light_mask + z code high bits | falloff
 	var rp: Vector3 = light.range_pack
 	_pack_buf[o + 0] = rp.x
-	_pack_buf[o + 2] = float(light.light_mask & 1048575) + rp.y
+	_pack_buf[o + 2] = float(light._mask_node.light_mask & 1048575) + rp.y
 	if rp.z >= 4194304.0 and _read_ranges:
 		_pack_layer_range(o, light)
 	var cookie := _pack_cookie(o, light, canvas_xform, xf, s, fit_extra)

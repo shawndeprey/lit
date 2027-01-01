@@ -9,5 +9,12 @@ layout(r16f, set = 0, binding = 1) uniform restrict writeonly image2D dst;
 
 void main() {
 	ivec2 p = ivec2(gl_GlobalInvocationID.xy);
-	imageStore(dst, p, vec4(texelFetch(src, p, 0).r));
+	vec3 s = texelFetch(src, p, 0).rgb;
+	float d = s.r;
+	if (s.g > 0.0) {
+		float near = s.r - 512.0 / 1023.0;
+		float far = min(max(s.g, s.b), 0.999);
+		d = abs(near) < 0.46 ? near * 64.0 : sign(near) * 256.0 * far / (1.0 - far);
+	}
+	imageStore(dst, p, vec4(d));
 }

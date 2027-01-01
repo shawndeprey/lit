@@ -413,8 +413,8 @@ func _gate_idempotency(migs: Array) -> void:
 	hashes[BIN_SCENE] = FileAccess.get_md5(OUT + "/" + BIN_SCENE)
 	var scan2: Dictionary = Tool.scan([OUT], migs)
 	var c: Dictionary = scan2["counts"]
-	_check(c["lit_nodes"] == 0 and c["track_rows"] == 0,
-			"second scan finds no older nodes or tracks (%d / %d)" % [c["lit_nodes"], c["track_rows"]])
+	_check(c["lit_nodes"] == 0 and c["track_rows"] == 1,
+			"second scan finds no older nodes, only the external animation's track (%d / %d)" % [c["lit_nodes"], c["track_rows"]])
 	_check(c["override_rows"] == 1, "only the refused scene's override is still pending, got %d" % c["override_rows"])
 	_check(c["scenes_skipped"] == 1, "newer scene still reported on the second scan")
 	var run2: Dictionary = Tool.run(scan2, OUT + "/report2.txt", migs)

@@ -161,6 +161,13 @@ func _init() -> void:
 	child_exiting_tree.connect(_on_child_exiting)
 	child_order_changed.connect(_on_child_order_changed)
 
+func _bind_csharp_host() -> void:
+	super()
+	_csharp_host.child_order_changed.connect(_on_child_order_changed)
+
+func _refresh_warnings() -> void:
+	(self if _csharp_host == null else _csharp_host).update_configuration_warnings()
+
 func _validate_property(property: Dictionary) -> void:
 	if property.name == "shadow_samples" and (shadow_algorithm == ShadowAlgorithm.CONE_TRACED or _path != null):
 		return
@@ -326,14 +333,14 @@ func _on_child_order_changed() -> void:
 func _find_path(exclude: Node) -> void:
 	var found: Path2D = null
 	var count := 0
-	for c in get_children():
+	for c in (self if _csharp_host == null else _csharp_host).get_children():
 		if c is Path2D and c != exclude:
 			count += 1
 			if found == null:
 				found = c
 	if count != _path_count:
 		_path_count = count
-		update_configuration_warnings()
+		_refresh_warnings()
 	if found == _path:
 		return
 	_path = found
@@ -347,7 +354,7 @@ func _find_path(exclude: Node) -> void:
 		_tree_space = null
 		_fit_cache.clear()
 	notify_property_list_changed()
-	update_configuration_warnings()
+	_refresh_warnings()
 	LitLightRegistry.light_state_changed(self)
 
 func _on_curve_changed() -> void:
@@ -416,7 +423,7 @@ func _refresh_path() -> void:
 	_fit_rect = LinePathScript.bounds(_chain)
 	_path_rect = _rect_in(_fit_rect, _fit_inv)
 	_path_corners = PackedVector2Array(_corners(_path_rect))
-	update_configuration_warnings()
+	_refresh_warnings()
 	LitLightRegistry.light_state_changed(self)
 
 static func _similar(q: Transform2D) -> bool:

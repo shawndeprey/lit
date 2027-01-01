@@ -13,7 +13,17 @@ vec2 lit_wsdf_uv(vec2 p_sdf) {
 // Signed distance at a march-space point, in march-space units, sampled from the
 // world SDF (world px -> screen px via LIT_CANVAS_SCALE -> sdf units).
 float lit_sdf_sample(vec2 p_sdf) {
+#ifdef LIT_UNORM_SDF
+	vec3 s = textureLod(lit_world_sdf, lit_wsdf_uv(p_sdf), 0.0).rgb;
+	float d_world = s.r;
+	if (s.g > 0.0) {
+		float near = s.r - 512.0 / 1023.0;
+		float far = min(max(s.g, s.b), 0.999);
+		d_world = abs(near) < 0.46 ? near * 64.0 : sign(near) * 256.0 * far / (1.0 - far);
+	}
+#else
 	float d_world = textureLod(lit_world_sdf, lit_wsdf_uv(p_sdf), 0.0).r;
+#endif
 	vec2 s0 = screen_uv_to_sdf(vec2(0.0));
 	float sd_x = screen_uv_to_sdf(vec2(1.0, 0.0)).x - s0.x;
 	return d_world * LIT_CANVAS_SCALE * sd_x / LIT_VIEWPORT_SIZE.x;
