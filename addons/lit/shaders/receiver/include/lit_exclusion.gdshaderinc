@@ -109,7 +109,7 @@ bool lit_mk_exempt(int row, vec2 p_canvas, float reach) {
 // occluder tile, so cost scales with local density, not scene-wide caster count.
 bool lit_rx_exempt(vec2 p_canvas, vec2 p_px, float reach, int smask) {
 	ivec2 tile = clamp(ivec2(p_px) / LIT_TILE_SIZE, ivec2(0), LIT_TILE_GRID - ivec2(1));
-	vec4 header = texelFetch(lit_occ_headers, tile, 0);
+	vec4 header = LIT_OCC_HEADER(tile);
 	// header.w is the OR of the tile's candidate masks: one fetch dismisses tiles
 	// where no candidate can pass the per-candidate mask test below.
 	if ((int(round(header.w)) & (smask & rx_mask)) == 0) {
@@ -142,7 +142,7 @@ bool lit_rx_exempt(vec2 p_canvas, vec2 p_px, float reach, int smask) {
 // ramp on ties. 0 when none is within reach or the nearest is hard.
 float lit_occ_ramp(vec2 p_canvas, vec2 p_px, float reach) {
 	ivec2 tile = clamp(ivec2(p_px) / LIT_TILE_SIZE, ivec2(0), LIT_TILE_GRID - ivec2(1));
-	vec4 header = texelFetch(lit_occ_headers, tile, 0);
+	vec4 header = LIT_OCC_HEADER(tile);
 	int offset = int(round(header.x));
 	int count = int(round(header.y));
 	float r2 = reach * reach;

@@ -30,6 +30,7 @@ static func defs() -> Array:
 		{"name": "lit_occ_data", "type": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, "value": placeholder_texture()},
 		{"name": "lit_occ_headers", "type": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, "value": placeholder_texture()},
 		{"name": "lit_occ_indices", "type": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, "value": placeholder_texture()},
+		{"name": "lit_gl_unit_8", "type": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, "value": null},
 		{"name": "lit_gl_unit_9", "type": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, "value": null},
 		{"name": "lit_gl_unit_10", "type": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, "value": null},
 		{"name": "lit_gx_count", "type": RenderingServer.GLOBAL_VAR_TYPE_INT, "value": 0},

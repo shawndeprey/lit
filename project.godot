@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Lit"
 run/main_scene="res://Test/integration_test_harness/integration_test_harness.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0, 0, 0, 1)
 config/icon="uid://b7egrpryv4f3y"
 
@@ -165,6 +165,10 @@ lit_occ_indices={
 "filter": "nearest",
 "repeat": "disable",
 "type": "sampler2D",
+"value": ""
+}
+lit_gl_unit_8={
+"type": "sampler3D",
 "value": ""
 }
 lit_gl_unit_9={
