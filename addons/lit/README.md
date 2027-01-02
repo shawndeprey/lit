@@ -55,12 +55,13 @@ That's it - everything updates live in the editor as you build.
 ## What you get
 
 - **Uncapped lights & shadows.** No 15-light limit. Use as many as your scene needs.
-- **Three light types.** Point, Directional (a sun), and Spot (a cone).
-- **Light textures (cookies).** Drop a texture on a point or spot light to shape it -
+- **Four light types.** Point, Directional (a sun), Spot (a cone), and Line (a tube of
+  light you can bend).
+- **Light textures (cookies).** Drop a texture on a point, spot or line light to shape it -
   window panes, canopy dapple, blinds - just like the engine's `PointLight2D` texture.
   **Texture Offset** slides the cookie off the node while shadows and shading stay
   put - cycle it and a hanging lamp swings.
-- **Soft or hard shadows.** One slider per light, from razor-sharp to feathery.
+- **Soft or hard shadows.** From razor-sharp to feathery, set per light.
 - **Three shadow algorithms, per light.** **Cone Traced** (the default: a single
   signed-coverage cone march driven by a physical **Source Radius** - penumbras widen
   with distance, the umbra tapers closed behind small occluders, and an antumbra
@@ -80,7 +81,7 @@ That's it - everything updates live in the editor as you build.
 - **Works on any 2D node.** Sprites, tilemaps, polygons - if it draws, it can be lit.
 - **Live in the editor.** See your lighting while you build, no need to hit play.
 - **20+ post-processing effects** on a single node: auto exposure (eye adaptation),
-  bloom, color grade, LUT presets, vignette, CRT, VHS, film grain, chromatic
+  bloom, threshold, color grade, LUT presets, vignette, CRT, VHS, film grain, chromatic
   aberration, posterize, pixelate, halftone, dither, outline, halation, letterbox,
   lens distortion, light leaks, glitch, and a focus/blur-to-sharpen dial.
 
@@ -93,7 +94,7 @@ That's it - everything updates live in the editor as you build.
 | `LitPointLight2D` | A light that shines in all directions from a point. |
 | `LitDirectionalLight2D` | A sun - parallel light across the whole scene. |
 | `LitSpotLight2D` | A cone of light you can aim. |
-| `LitLineLight2D` | A segment of light: lasers, tube lights, light sabers. |
+| `LitLineLight2D` | A line of light, straight or curved: lasers, tube lights, neon signs, light sabers. |
 | `LitCanvasModulate` | Sets the scene's darkness/ambient color. |
 | `LitSprite2D` | A `Sprite2D` that's already set up to receive light. |
 | `LitAnimatedSprite2D` | An `AnimatedSprite2D` that's already set up to receive light, normal maps and all, frame by frame. |
@@ -109,6 +110,14 @@ That's it - everything updates live in the editor as you build.
   `Light2D`. The two systems live side by side, so you can convert a project piece by piece.
 - For **tilemaps to cast shadows**, the TileSet's occlusion layer needs **SDF Collision**
   turned on (it's off by default).
+- **Curved line lights.** Select a `LitLineLight2D` and use **Add Path** in the inspector to
+  pick a starting shape, or add a `Path2D` child yourself. The light follows the curve. Turn
+  on **Closed** to join the ends into a loop.
+- **Already have a project with Godot's own lights?** Commit it first, then run **Project →
+  Tools → Port Project to Lit**. It converts lights, sprites, tilemaps and GDScript files.
+  It's experimental and can't be undone, so check the changes it makes.
+- **After installing a new Lit version**, run **Project → Tools → Update Project to Lit** to
+  bring your scenes up to date.
 - **Animated sprites with normal maps.** `LitAnimatedSprite2D` reads normal and specular
   maps from each frame's `CanvasTexture`, just like `LitSprite2D`. For a sprite sheet, put
   the diffuse, normal, and specular sheets on **one** `CanvasTexture`, save it as a
@@ -117,6 +126,14 @@ That's it - everything updates live in the editor as you build.
   round - a `CanvasTexture` whose *own* slots are `AtlasTexture`s makes Godot sample the
   whole sheet instead of the region (that's an engine limitation, and it bites plain
   `Sprite2D` too).
+
+---
+
+## Using C#
+
+Lit works in C# projects and comes with typed C# lights and wrappers. See the
+[C# guide](csharp/README.md) for setup and examples. GDScript projects don't need to do
+anything.
 
 ---
 
@@ -142,8 +159,12 @@ not, no credit required. See the [`LICENSE`](LICENSE) file for the details.
 
 ## Shader precompilation
 
-The first time your game runs on a machine, Lit prepares that machine to run your
-lighting. A GPU can only run machine code built for it, and that code can't ship in a
+Shader precompilation is off by default. Turn on `lit/startup/precompile_shaders` in
+**Project Settings → Lit → Startup** to use it. While it's off, each shader compiles the
+first time it's needed, which can cause a short hitch.
+
+With it on, the first time your game runs on a machine, Lit prepares that machine to run
+your lighting. A GPU can only run machine code built for it, and that code can't ship in a
 download; games that build it mid-play are the ones that hitch the first time an
 effect appears on screen. So Lit builds all of it up front: the player's graphics
 driver translates every lighting and shadow shader into machine code for that exact
@@ -152,10 +173,10 @@ literally named after the graphics card it was built for). What that preparation
 you:
 
 - **No lighting stutter, ever.** Every lighting and shadow shader's machine code is
-  on disk before play begins; from then on, launches just load the cache. (The one
-  documented exception is the post-processing passes: a pass compiles the first time
-  you enable it, since Lit can't know which of the 20 your game uses. If you need a
-  pass hitch-free, toggle it on once during your own loading flow.)
+  on disk before play begins; from then on, launches just load the cache. Post effects
+  saved in your scenes are included. (The one exception is a post effect you add purely
+  from code: Lit can't see it ahead of time, so it compiles on first use. If you need it
+  hitch-free, add it once during your own loading flow.)
 - **Every moment covered, not just the common ones.** Lit swaps shaders as your game
   changes state (a masked light appears, a shadow algorithm changes) - lazily-built
   caches hitch exactly there; a complete one never does.
@@ -164,10 +185,10 @@ you:
 - **Same fps.** Shaders run at whatever speed the card runs them - preparation just
   moves the build cost out of gameplay.
 
-In the editor the same warm-up happens silently in the background, so precompilation
-only ever runs in a running game. You choose how it runs, in Project Settings → Lit:
+In the editor the same warm-up always happens silently in the background, so this setting
+only affects the running game. You choose how it runs:
 
-**Synchronous (the default).** A **Lit Shaders Precompiling** screen covers the game
+**Synchronous (the default once it's on).** A **Lit Shaders Precompiling** screen covers the game
 until every shader is built - the classic "preparing shaders" boot screen. The build
 runs inside the game itself, so everything is in memory when the screen lifts: the
 first session is as clean as every later one.
@@ -186,7 +207,7 @@ this first session, shaders your scenes use still compile on the spot the first 
 they appear (a menu scene typically hits one or two). This trades a guaranteed-clean
 first session for an instant start.
 
-**API-initiated.** Turn off `lit/startup/precompile_shaders` and run the same
+**API-initiated.** Leave `lit/startup/precompile_shaders` off and run the same
 worker-backed build yourself, wherever it fits your flow (a settings screen, behind
 your own loader, after a "prepare shaders?" prompt):
 

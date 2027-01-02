@@ -45,7 +45,8 @@ show off what you built? Come hang out in our Discord:
 
 **From the Godot Asset Library** *(recommended)*
 
-1. In Godot, open the **AssetLib** tab, search for **Lit**, and download it.
+1. In Godot, open the **Asset Store** tab (**AssetLib** in older versions), search for
+   **Lit**, and download it.
 2. Enable it under **Project → Project Settings → Plugins**.
 
 **Manually**
@@ -85,12 +86,13 @@ That's it - everything updates live in the editor as you build.
 ## What you get
 
 - **Uncapped lights & shadows.** No 15-light limit. Use as many as your scene needs.
-- **Three light types.** Point, Directional (a sun), and Spot (a cone).
-- **Light textures (cookies).** Drop a texture on a point or spot light to shape it -
+- **Four light types.** Point, Directional (a sun), Spot (a cone), and Line (a tube of
+  light you can bend).
+- **Light textures (cookies).** Drop a texture on a point, spot or line light to shape it -
   window panes, canopy dapple, blinds - just like the engine's `PointLight2D` texture.
   **Texture Offset** slides the cookie off the node while shadows and shading stay
   put - cycle it and a hanging lamp swings.
-- **Soft or hard shadows.** One slider per light, from razor-sharp to feathery.
+- **Soft or hard shadows.** From razor-sharp to feathery, set per light.
 - **Three shadow algorithms, per light.** **Cone Traced** (the default: a single
   signed-coverage cone march driven by a physical **Source Radius** - penumbras widen
   with distance, the umbra tapers closed behind small occluders, and an antumbra
@@ -109,10 +111,10 @@ That's it - everything updates live in the editor as you build.
 - **Negative lights.** Flip a light to *subtract* to carve pools of extra darkness.
 - **Works on any 2D node.** Sprites, tilemaps, polygons - if it draws, it can be lit.
 - **Live in the editor.** See your lighting while you build, no need to hit play.
-- **20+ post-processing effects** on a single node: bloom, color grade, LUT presets,
-  vignette, CRT, VHS, film grain, chromatic aberration, posterize, pixelate, halftone,
-  dither, outline, halation, letterbox, lens distortion, light leaks, glitch, and a
-  focus/blur-to-sharpen dial.
+- **20+ post-processing effects** on a single node: auto exposure (eye adaptation),
+  bloom, threshold, color grade, LUT presets, vignette, CRT, VHS, film grain, chromatic
+  aberration, posterize, pixelate, halftone, dither, outline, halation, letterbox,
+  lens distortion, light leaks, glitch, and a focus/blur-to-sharpen dial.
 
 ---
 
@@ -123,7 +125,7 @@ That's it - everything updates live in the editor as you build.
 | `LitPointLight2D` | A light that shines in all directions from a point. |
 | `LitDirectionalLight2D` | A sun - parallel light across the whole scene. |
 | `LitSpotLight2D` | A cone of light you can aim. |
-| `LitLineLight2D` | A segment of light: lasers, tube lights, light sabers. |
+| `LitLineLight2D` | A line of light, straight or curved: lasers, tube lights, neon signs, light sabers. |
 | `LitCanvasModulate` | Sets the scene's darkness/ambient color. |
 | `LitSprite2D` | A `Sprite2D` that's already set up to receive light. |
 | `LitAnimatedSprite2D` | An `AnimatedSprite2D` that's already set up to receive light, normal maps and all, frame by frame. |
@@ -139,6 +141,14 @@ That's it - everything updates live in the editor as you build.
   `Light2D`. The two systems live side by side, so you can convert a project piece by piece.
 - For **tilemaps to cast shadows**, the TileSet's occlusion layer needs **SDF Collision**
   turned on (it's off by default).
+- **Curved line lights.** Select a `LitLineLight2D` and use **Add Path** in the inspector to
+  pick a starting shape, or add a `Path2D` child yourself. The light follows the curve. Turn
+  on **Closed** to join the ends into a loop.
+- **Already have a project with Godot's own lights?** Commit it first, then run **Project →
+  Tools → Port Project to Lit**. It converts lights, sprites, tilemaps and GDScript files.
+  It's experimental and can't be undone, so check the changes it makes.
+- **After installing a new Lit version**, run **Project → Tools → Update Project to Lit** to
+  bring your scenes up to date.
 - **Animated sprites with normal maps.** `LitAnimatedSprite2D` reads normal and specular
   maps from each frame's `CanvasTexture`, just like `LitSprite2D`. For a sprite sheet, put
   the diffuse, normal, and specular sheets on **one** `CanvasTexture`, save it as a
@@ -147,6 +157,14 @@ That's it - everything updates live in the editor as you build.
   round - a `CanvasTexture` whose *own* slots are `AtlasTexture`s makes Godot sample the
   whole sheet instead of the region (that's an engine limitation, and it bites plain
   `Sprite2D` too).
+
+---
+
+## Using C#
+
+Lit works in C# projects and comes with typed C# lights and wrappers. See the
+[C# guide](addons/lit/csharp/README.md) for setup and examples. GDScript projects don't
+need to do anything.
 
 ---
 

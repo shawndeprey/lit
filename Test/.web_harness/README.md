@@ -1,6 +1,6 @@
 # Web harness
 
-Local tooling (this folder is git-ignored). Setup once, in this folder:
+Local tooling. Setup once, in this folder:
 
 ```
 python -m pip install --target pylib playwright

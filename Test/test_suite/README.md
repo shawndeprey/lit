@@ -56,10 +56,11 @@ godot --rendering-method gl_compatibility --rendering-driver opengl3_angle --pat
 godot --rendering-method mobile --path . res://Test/test_suite/TestSuite.tscn -- quit=on
 ```
 
-The `SUITE ENV` line names the renderer and driver the run used. On Compatibility one
-check reports as a known gap (bloom reach, the screen mip chain is shorter there), and
-the shader library section takes several minutes because the GL driver compiles every
-variant on the main thread.
+The `SUITE ENV` line names the renderer and driver the run used. One check reports as a
+known gap on every renderer (`registry`: a Lit material assigned some frames after the node
+was added), and Compatibility has a second one (bloom reach, the screen mip chain is
+shorter there). On Compatibility the shader library section also takes several minutes,
+because the GL driver compiles every variant on the main thread.
 
 ## Output
 
@@ -137,6 +138,7 @@ config naming a missing shader or unknown variant (entries skipped).
 | `shadows` | enable/colour/length, the three algorithms and their penumbra dials, gates, footprint darkening, directional and spot shadows, quality settings |
 | `shadow_masks` | self-shadow exclusion, shadow_mask vs occluder mask tiers (per-light, global, SDF culling), shadow_ignore_mask, exclude_scene_occluders, y-sorted depth |
 | `ranges` | light z_index / CanvasLayer ranges on all three lights (defaults span everything, layer 0..0 = base canvas), z_as_relative, runtime refresh and reparenting, LitTileMapLayer and LitAnimatedSprite2D, pooling keyed by depth, shadows and masks composing, the luminance mirror, the packed rows |
+| `light_api` | the Light2D / PointLight2D / DirectionalLight2D method names on all four Lit lights, the properties they read and write, the shared base classes and inspector groups |
 | `camera` | Camera2D zoom, roll and pan: point / spot / directional shading, normal maps, shadows, a cookie, shadow_ignore_mask and y-sorted depth read the same at the same world points |
 | `lighting_model` | Blinn-Phong vs PBR switched live; metallic / roughness / AO inputs; inspector gating of inert exports |
 | `luminance` | LitManager.sample_luminance and LitSprite2D.get_luminance against lights, cookies, masks, shadows, and the rendered frame |

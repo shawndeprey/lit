@@ -52,8 +52,14 @@ godot --path "D:\Game Dev\lit" res://Test/integration_tests/precompile_diag/prec
 
 # Update Tool Bench
 godot --headless --path "D:\Game Dev\lit" --script res://Test/gate_update_tool.gd
+godot --headless -e --path "D:\Game Dev\lit" --script res://Test/gate_update_tool.gd
 godot --headless --path "D:\Game Dev\lit" --script res://Test/gate_port_tool.gd
+godot --headless -e --path "D:\Game Dev\lit" --script res://Test/gate_port_tool.gd
 godot --headless --path "D:\Game Dev\lit" --script res://Test/gate_migration_schema.gd
+
+# C# Tests (set GODOT_MONO first, see Test/csharp/README.md)
+python "D:\Game Dev\lit\Test\csharp\run.py"
+python "D:\Game Dev\lit\Test\csharp\export.py"
 
 # Web Harness
 python "d:/Game Dev/lit/Test/.web_harness/serve.py" "d:/Game Dev/builds/Lit/web" 8765
